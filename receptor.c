@@ -1,0 +1,56 @@
+
+#include <stdio.h>
+#include <string.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/mman.h>
+#include "comun.h"
+
+int main() {
+
+    int fd;
+    DatosCompartidos *datos;
+    int i;
+
+    fd = shm_open(NOMBRE_SHM, O_RDWR, 0666);
+
+    if (fd == -1) {
+        perror("Error al abrir memoria");
+        return 1;
+    }
+
+    datos = mmap(NULL, sizeof(DatosCompartidos),
+                 PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+
+    if (datos == MAP_FAILED) {
+        perror("Error al conectar memoria");
+        close(fd);
+        return 1;
+    }
+
+    close(fd);
+
+    printf("RECEPTOR: Esperando mensaje...\n");
+
+    while (datos->estado != 1) {
+        usleep(100000);
+    }
+
+    printf("RECEPTOR: Mensaje recibido: %s\n", datos->mensaje);
+
+    /* Convertir el mensaje a mayusculas */
+    for (i = 0; datos->mensaje[i] != '\0'; i++) {
+
+        if (datos->mensaje[i] >= 'a' && datos->mensaje[i] <= 'z') {
+            datos->mensaje[i] = datos->mensaje[i] - 32;
+        }
+    }
+
+    datos->estado = 2;
+
+    printf("RECEPTOR: Respuesta enviada: %s\n", datos->mensaje);
+
+    munmap(datos, sizeof(DatosCompartidos));
+
+    return 0;
+}
