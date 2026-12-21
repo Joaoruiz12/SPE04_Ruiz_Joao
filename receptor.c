@@ -10,7 +10,8 @@ int main() {
 
     int fd;
     DatosCompartidos *datos;
-    int i;
+    int i, j;
+    char temp;
 
     fd = shm_open(NOMBRE_SHM, O_RDWR, 0666);
 
@@ -38,12 +39,17 @@ int main() {
 
     printf("RECEPTOR: Mensaje recibido: %s\n", datos->mensaje);
 
-    /* Convertir el mensaje a mayusculas */
-    for (i = 0; datos->mensaje[i] != '\0'; i++) {
+    /* Invertir el mensaje */
+    i = 0;
+    j = strlen(datos->mensaje) - 1;
 
-        if (datos->mensaje[i] >= 'a' && datos->mensaje[i] <= 'z') {
-            datos->mensaje[i] = datos->mensaje[i] - 32;
-        }
+    while (i < j) {
+        temp = datos->mensaje[i];
+        datos->mensaje[i] = datos->mensaje[j];
+        datos->mensaje[j] = temp;
+
+        i++;
+        j--;
     }
 
     datos->estado = 2;
